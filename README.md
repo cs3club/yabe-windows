@@ -4,12 +4,12 @@ Ansible configuration for the Yabe range Windows team.
 
 ## Machines
 
-| Hostname  | IP            | OS                    | Role                        |
-|-----------|---------------|-----------------------|-----------------------------|
-| dc01      | 10.30.20.10   | Windows Server 2016   | Primary DC, AD, DNS, Kerberos |
-| dc02      | 10.30.20.11   | Windows Server 2025   | Secondary DC, DHCP          |
-| fs01-win  | 10.30.20.12   | Windows Server 2019   | SMB, DFS Namespace          |
-| app01     | 10.30.20.13   | Windows Server 2022   | IIS, intranet.yabe.corp     |
+| Hostname | IP          | OS                  | Role                          |
+|----------|-------------|---------------------|-------------------------------|
+| dc01     | 10.30.20.10 | Windows Server 2016 | Primary DC, AD, DNS, Kerberos |
+| dc02     | 10.30.20.11 | Windows Server 2025 | Secondary DC, DHCP            |
+| fs01-win | 10.30.20.12 | Windows Server 2019 | SMB, DFS Namespace            |
+| app01    | 10.30.20.13 | Windows Server 2022 | IIS, intranet.yabe.corp       |
 
 dc01 is temporarily at `192.168.10.188` in `inventory/hosts.yml`.
 Hosts are grouped as `domain_controllers` (dc01, dc02) and
@@ -21,7 +21,7 @@ Like the sister repo (yabe-linux), there is **one role per machine** and
 `site.yml` has one play per machine, in build order.
 
 | Role | Status | Does |
-|------|--------|------|
+| ------ | -------- | ------ |
 | `dc01` | done | promotes dc01 to the first DC of `yabe.corp`, creates OUs, department groups, 30 users and the GPOs. See [roles/dc01/README.md](roles/dc01/README.md) |
 | `dc02` | planned | additional DC (joins + replicates from dc01), DHCP |
 | `fs01_win`, `app01` | planned | join the domain, then file shares / IIS |
@@ -32,15 +32,18 @@ No role hardens Windows; security settings stay at their defaults.
 **Promoting dc01 needs a reboot**, and Ansible never reboots unless you
 allow it, so the first run stops and asks you to reboot:
 
-    ansible-playbook site.yml --limit dc01                       # promotes, then stops
-    ansible dc01 -m ansible.windows.win_reboot                   # reboot by hand
-    ansible-playbook site.yml --limit dc01                       # users + GPOs
+```bash
+ansible-playbook site.yml --limit dc01                       # promotes, then stops
+ansible dc01 -m ansible.windows.win_reboot                   # reboot by hand
+ansible-playbook site.yml --limit dc01                       # users + GPOs
+```
 
 or in one run: `ansible-playbook site.yml --limit dc01 -e allow_reboot=true`.
 
 ## Setup
 
 You need these on the machine you run Ansible from:
+
 - Ansible and `pywinrm` (`pip install pywinrm`), which Ansible uses to talk WinRM
 - `sops` and `age`
 - your age private key in `~/.config/sops/age/keys.txt` (or `SOPS_AGE_KEY_FILE` pointing to it)
@@ -50,23 +53,25 @@ You need these on the machine you run Ansible from:
 
 Then, from the repo root:
 
-    # Install collections (re-run when requirements.yml changes; add --upgrade to update)
-    ansible-galaxy collection install -r requirements.yml
+```bash
+# Install collections (re-run when requirements.yml changes; add --upgrade to update)
+ansible-galaxy collection install -r requirements.yml
 
-    # Get inventory/group_vars/all/secrets.sops.yml from a teammate (it is gitignored),
-    # or create it: copy the template, fill in real values, then encrypt it in place
-    # (sops older than 3.9 uses: sops -e -i <file>)
-    cp vars/secrets.sops.yml.example inventory/group_vars/all/secrets.sops.yml
-    sops encrypt -i inventory/group_vars/all/secrets.sops.yml
+# Get inventory/group_vars/all/secrets.sops.yml from a teammate (it is gitignored),
+# or create it: copy the template, fill in real values, then encrypt it in place
+# (sops older than 3.9 uses: sops -e -i <file>)
+cp vars/secrets.sops.yml.example inventory/group_vars/all/secrets.sops.yml
+sops encrypt -i inventory/group_vars/all/secrets.sops.yml
 
-    # Test the connection
-    ansible all -m ansible.windows.win_ping
+# Test the connection
+ansible all -m ansible.windows.win_ping
 
-    # Dry run
-    ansible-playbook site.yml --check --diff
+# Dry run
+ansible-playbook site.yml --check --diff
 
-    # Apply (add --limit <host> for one machine)
-    ansible-playbook site.yml
+# Apply (add --limit <host> for one machine)
+ansible-playbook site.yml
+```
 
 ## How secrets are loaded
 
@@ -79,7 +84,7 @@ which runs `sops` with your age key. The plaintext is never written to disk.
 The secrets file holds:
 
 | Variable | Used for |
-|----------|----------|
+| ---------- | ---------- |
 | `ansible_user`, `ansible_password` | the admin login Ansible uses on every host |
 | `safe_mode_password` | DSRM (repair-mode) password set when a server becomes a DC |
 | `ad_user_password` | starting password of all dummy users (set only at creation) |
@@ -98,28 +103,35 @@ host.
 
 View or change the secrets with:
 
-    sops edit inventory/group_vars/all/secrets.sops.yml
+```bash
+sops edit inventory/group_vars/all/secrets.sops.yml
+```
 
 **Had the secrets file in `vars/` before?** It is gitignored, so `git pull`
 doesn't move it. Move your copy once:
 
-    mv vars/secrets.sops.yml inventory/group_vars/all/secrets.sops.yml
+```bash
+mv vars/secrets.sops.yml inventory/group_vars/all/secrets.sops.yml
+```
 
 ## Structure
 
-    site.yml                                   <- entry point: one play per machine
-    ansible.cfg                                <- ansible settings (inventory path, vars plugins)
-    requirements.yml                           <- collections to install
-    .sops.yaml                                 <- age public keys SOPS encrypts for
-    inventory/hosts.yml                        <- target machines and groups
-    inventory/group_vars/all/main.yml          <- non-secret variables for every host (domain, domain_dn, WinRM, allow_reboot)
-    inventory/group_vars/all/ad.yml            <- what the domain contains: OUs, departments, groups, users, GPOs
-    inventory/group_vars/all/secrets.sops.yml  <- SOPS-encrypted secrets (gitignored, shared out of band)
-    vars/secrets.sops.yml.example              <- secrets template (committed)
-    roles/dc01/                                <- dc01 role (README, vars, tasks/{main,forest,users,gpo}.yml,
-                                                  files/ = PowerShell scripts the GPO tasks run)
+```text
+site.yml                                   <- entry point: one play per machine
+ansible.cfg                                <- ansible settings (inventory path, vars plugins)
+requirements.yml                           <- collections to install
+.sops.yaml                                 <- age public keys SOPS encrypts for
+inventory/hosts.yml                        <- target machines and groups
+inventory/group_vars/all/main.yml          <- non-secret variables for every host (domain, domain_dn, WinRM, allow_reboot)
+inventory/group_vars/all/ad.yml            <- what the domain contains: OUs, departments, groups, users, GPOs
+inventory/group_vars/all/secrets.sops.yml  <- SOPS-encrypted secrets (gitignored, shared out of band)
+vars/secrets.sops.yml.example              <- secrets template (committed)
+roles/dc01/                                <- dc01 role (README, vars, tasks/{main,forest,users,gpo}.yml,
+                                              files/ = PowerShell scripts the GPO tasks run)
+```
 
 Where a variable goes:
+
 - `roles/<role>/vars/main.yml`: how to build that one machine (prefixed with the role name, e.g. `dc01_`)
 - `inventory/group_vars/all/ad.yml`: what the domain contains, readable by every role (prefixed `ad_`)
 - `inventory/group_vars/all/main.yml`: settings for every host
@@ -150,7 +162,9 @@ drops mid-run, the next message goes out on a new connection, WinRM can't
 decrypt it and answers 400, and every later task on that host fails the same
 way. Re-run the failed host:
 
-    ansible-playbook site.yml --limit <host>
+```bash
+ansible-playbook site.yml --limit <host>
+```
 
 Permanent fix: WinRM over HTTPS (port 5986), or Kerberos once hosts are
 domain-joined.
@@ -158,7 +172,7 @@ domain-joined.
 ## Reference
 
 - Planning document: yabe-range-planning-document.md (not in this repo)
-- Ansible docs: https://docs.ansible.com
+- Ansible docs: <https://docs.ansible.com>
 
 ## CI & Automated Grading
 

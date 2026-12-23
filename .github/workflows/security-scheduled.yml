@@ -12,14 +12,14 @@ permissions:
 
 jobs:
   security-audit:
-    uses: cs3club/yabe-ci/.github/workflows/reusable-security-sast.yml@ed909989ee572362a94e11f48a6cc7394e16ebdf # v1.0.0
+    uses: cs3club/yabe-ci/.github/workflows/reusable-security-sast.yml@e9b11e2c0995a634b44b32192a2a625def4adc44 # v1.0.0
     permissions:
       contents: read
       actions: read
       security-events: write
       id-token: write
     with:
-      yabe_ci_ref: "ed909989ee572362a94e11f48a6cc7394e16ebdf"
+      yabe_ci_ref: "e9b11e2c0995a634b44b32192a2a625def4adc44"
       require_sops: true
       run_scorecard: true
       upload_sarif: true
