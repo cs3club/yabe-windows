@@ -20,6 +20,7 @@
 *.retry
 .vault_pass
 vault_pass.txt
+.ansible/
 
 # ── Editor and OS junk ────────────────────────────────────────────
 .DS_Store

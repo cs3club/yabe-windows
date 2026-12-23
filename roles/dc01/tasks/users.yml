@@ -72,7 +72,7 @@
 #  - groups uses `add`, not `set`: Ansible makes sure the user is in their
 #    department group but never removes memberships added elsewhere. (`set`
 #    would also try to remove "Domain Users" on every run and warn.)
-#    Downside: after a dept change, remove the old group by hand. (though 
+#    Downside: after a dept change, remove the old group by hand. (though
 #    these are dummy accounts that likely won't move)
 - name: Create the employee accounts
   microsoft.ad.user:

@@ -1,0 +1,16 @@
+---
+profile: production
+
+exclude_paths:
+  - .git/
+  - .github/
+  - _yabe_ci/
+  - .venv/
+  - venv/
+  - tests/
+
+use_default_rules: true
+strict: true
+
+warn_list: []
+skip_list: []

@@ -38,7 +38,9 @@ $current = $null
 try {
     $current = Get-GPRegistryValue -Name $Name -Key $Key -ValueName $ValueName -ErrorAction Stop
 }
-catch { }
+catch {
+    Write-Verbose "Registry value '$Key\$ValueName' not yet set in GPO '$Name': $($_.Exception.Message)"
+}
 
 # String values can come back with a trailing null character; strip it
 # before comparing so an unchanged value isn't reported as changed.

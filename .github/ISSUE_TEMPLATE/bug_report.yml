@@ -1,0 +1,22 @@
+name: Bug Report
+description: Report a broken playbook, PowerShell script, or CI failure in yabe-windows
+labels: ["bug"]
+body:
+  - type: input
+    id: host_role
+    attributes:
+      label: Affected Host / Role
+      placeholder: dc01, dc02, fs01-win, app01, common
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Problem Description & Steps to Reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error / CI Output
+      render: shell

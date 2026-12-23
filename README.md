@@ -159,3 +159,29 @@ domain-joined.
 
 - Planning document: yabe-range-planning-document.md (not in this repo)
 - Ansible docs: https://docs.ansible.com
+
+## CI & Automated Grading
+
+![CI](https://github.com/cs3club/yabe-windows/actions/workflows/ci.yml/badge.svg)
+![Security Scan](https://github.com/cs3club/yabe-windows/actions/workflows/security-scheduled.yml/badge.svg)
+
+All Pull Requests are checked by [`cs3club/yabe-ci`](https://github.com/cs3club/yabe-ci) before `@server2090` / `@csquinn` review:
+
+- **Lint & Quality:** `yamllint`, `markdownlint`, `shellcheck`/`shfmt`, `j2lint`, Conventional Commits PR title, waiver audit
+- **Ansible:** `ansible-lint` (`production`), `ansible-playbook site.yml --syntax-check`, `requirements.yml` validation
+- **PowerShell:** `pwsh` parser check, strict `PSScriptAnalyzer`, and **Pester v5** mocked unit tests (`tests/dc01.Tests.ps1`)
+- **Security & Supply Chain:** Checkov, Trivy (`config` + `fs`), Semgrep OSS, OSV-Scanner, Gitleaks, **SOPS + age hygiene enforcement**, `actionlint`, `zizmor`, CodeQL (`actions`), OpenSSF Scorecard
+
+### How to Pass CI Locally Before Opening a PR
+
+```bash
+pip install pre-commit yamllint ansible-core ansible-lint
+pre-commit install
+pre-commit run --all-files
+ansible-galaxy collection install -r requirements.yml
+ansible-lint
+ansible-playbook site.yml --syntax-check
+pwsh -Command "Invoke-ScriptAnalyzer -Path roles/dc01/files -Recurse; Invoke-Pester -Path tests"
+```
+
+> **Intentional Lab Exceptions:** Record exceptions in `.ci-waivers.yml` following [`WAIVER_PROCESS.md`](https://github.com/cs3club/yabe-ci/blob/main/WAIVER_PROCESS.md).

@@ -1,0 +1,17 @@
+name: Role / Hardening Proposal
+description: Propose a new Windows role, GPO, or hardening rule
+labels: ["enhancement"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target Machine / OS
+      placeholder: "e.g., app01 (Windows Server 2022)"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Verification Plan
+    validations:
+      required: true

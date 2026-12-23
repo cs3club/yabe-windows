@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  common-quality:
+    uses: cs3club/yabe-ci/.github/workflows/reusable-common-quality.yml@ed909989ee572362a94e11f48a6cc7394e16ebdf # v1.0.0
+    with:
+      yabe_ci_ref: "ed909989ee572362a94e11f48a6cc7394e16ebdf"
+
+  ansible:
+    uses: cs3club/yabe-ci/.github/workflows/reusable-ansible-ci.yml@ed909989ee572362a94e11f48a6cc7394e16ebdf # v1.0.0
+    with:
+      yabe_ci_ref: "ed909989ee572362a94e11f48a6cc7394e16ebdf"
+      playbook: site.yml
+      run_molecule: false
+      ansible_lint_profile: production
+
+  powershell:
+    uses: cs3club/yabe-ci/.github/workflows/reusable-powershell-ci.yml@ed909989ee572362a94e11f48a6cc7394e16ebdf # v1.0.0
+    with:
+      yabe_ci_ref: "ed909989ee572362a94e11f48a6cc7394e16ebdf"
+      tests_path: tests
+
+  security-sast:
+    uses: cs3club/yabe-ci/.github/workflows/reusable-security-sast.yml@ed909989ee572362a94e11f48a6cc7394e16ebdf # v1.0.0
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    with:
+      yabe_ci_ref: "ed909989ee572362a94e11f48a6cc7394e16ebdf"
+      require_sops: true
+      run_checkov: true
+      run_trivy: true
+      run_semgrep: true
+      run_osv: true
+      run_codeql_actions: true
+      upload_sarif: true
+
+  pr-grader:
+    if: always() && github.event_name == 'pull_request'
+    needs: [common-quality, ansible, powershell, security-sast]
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: cs3club/yabe-ci/.github/workflows/reusable-pr-grader.yml@ed909989ee572362a94e11f48a6cc7394e16ebdf # v1.0.0
+    with:
+      yabe_ci_ref: "ed909989ee572362a94e11f48a6cc7394e16ebdf"
+      common_status: ${{ needs.common-quality.result }}
+      pr_hygiene_status: ${{ needs.common-quality.result }}
+      ansible_status: ${{ needs.ansible.result }}
+      powershell_status: ${{ needs.powershell.result }}
+      sast_status: ${{ needs.security-sast.result }}
+      secrets_status: ${{ needs.security-sast.result }}
+      workflow_sec_status: ${{ needs.security-sast.result }}
+      waivers_status: ${{ needs.common-quality.result }}

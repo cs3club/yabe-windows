@@ -13,13 +13,16 @@
 
 # Install Active Directory, create the yabe.corp forest, wait until AD
 # answers. Must run first: everything below lives inside AD.
-- ansible.builtin.import_tasks: forest.yml
+- name: Promote dc01 and initialize AD forest
+  ansible.builtin.import_tasks: forest.yml
   tags: [forest, infra]
 
 # OUs, department groups and the accounts from inventory/group_vars/all/ad.yml.
-- ansible.builtin.import_tasks: users.yml
+- name: Create OUs, department groups, and AD users
+  ansible.builtin.import_tasks: users.yml
   tags: [ad, users]
 
 # GPOs from the ad_gpos list in the same file: create, set values, link.
-- ansible.builtin.import_tasks: gpo.yml
+- name: Create and link Group Policy Objects
+  ansible.builtin.import_tasks: gpo.yml
   tags: [ad, gpo]

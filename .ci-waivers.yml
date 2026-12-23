@@ -1,0 +1,15 @@
+---
+# Auditable CI waiver registry for cs3club/yabe-windows.
+# Changes require @server2090 or @csquinn approval via .github/CODEOWNERS.
+waivers:
+  - id: yabe-lab-winrm-http-ntlm
+    scope: inventory/group_vars/all/main.yml
+    justification: Isolated Yabe lab uses WinRM HTTP (5985/NTLM) prior to PKI/HTTPS WinRM hardening phase.
+    owner: "@server2090"
+    expires: "2027-05-15"
+
+  - id: yabe-lab-gpo-check-mode-ignore-errors
+    scope: roles/dc01/tasks/gpo.yml
+    justification: Newly created GPOs do not exist during --check mode so link preview intentionally skips errors only when ansible_check_mode is true.
+    owner: "@csquinn"
+    expires: "2027-05-15"

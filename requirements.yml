@@ -4,7 +4,7 @@
 # Install all of them with:
 #   ansible-galaxy collection install -r requirements.yml
 
-collections: 
+collections:
   - name: ansible.windows
     version: ">=3.7.0"
     # Core Windows modules - file, service, registry, user, etc.
